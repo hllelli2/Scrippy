@@ -1,13 +1,17 @@
 [project]
-name = "placeholder_project_name"
+name = "scrippy"
 version = "0.0.1"
-description = "Your project description here"
+description = "2026 collection of scripts"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Your Name", email = "you@example.com" }]
 dependencies = [
-  # dependencies go here
+  "aiohttp",
+  "asyncio",
+  "click",
+  "rich",
+  "typer",
 ]
 
 [dependency-groups]
@@ -19,6 +23,7 @@ dev = [
   "mypy",
   "pydantic[mypy]",
   "pytest",
+  "pytest-asyncio",
   "pytest-cov",
   "pytest-pretty",
   "ruff",
@@ -60,6 +65,3 @@ exclude = [
   "README.md",
   # add other files or directories to exclude from linting here
 ]
-
-[tool.uv]
-exclude-newer = "1 week"

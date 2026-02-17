@@ -25,9 +25,10 @@ def get_package_name():
 
 PYTHON_VERSION = get_python_version()
 PACKAGE_NAME = get_package_name()
+PACKAGE_DIR_PATH = Path(PACKAGE_NAME).resolve()
 
-# Default: reuse uv-managed virtualenvs for speed
 nox.options.reuse_existing_virtualenvs = True
+nox.options.default_venv_backend = "uv"
 
 
 def uv(session, *args):
@@ -85,7 +86,8 @@ def tomlsort_fixes(session):
     session.run(
         "tombi",
         "format",
-        *Path(".").rglob("*.toml"),
+        # Only format toml files that are not in .venv directories
+        *[str(p) for p in Path(".").rglob("*.toml") if ".venv" not in p.parts and ".nox" not in p.parts],
         external=True,
     )
 
@@ -101,11 +103,29 @@ def chores(session):
     """
     Equivalent of:
       make chores
+
+    This runs all formatting and linting fixes but also mypy checks.
     """
     session.notify("isort_fixes")
     session.notify("ruff_fixes")
     session.notify("black_fixes")
     session.notify("tomlsort_fixes")
+    session.notify("mypy_check")
+
+
+@nox.session(python=PYTHON_VERSION)
+def github_actions_chores(session):
+    """
+    Same as chores but with more verbose pytest output for better debugging in CI.
+
+
+    """
+
+    session.notify("isort_fixes")
+    session.notify("ruff_fixes")
+    session.notify("black_fixes")
+    session.notify("tomlsort_fixes")
+    session.notify("mypy_check")
 
 
 #
@@ -134,7 +154,7 @@ def mypy_check(session):
 @nox.session(python=PYTHON_VERSION)
 def tomlsort_check(session):
     uv(session, "sync", "--group", "dev")
-    tomls = [str(p) for p in Path(".").rglob("*.toml") if ".venv" not in p.parts]
+    tomls = [str(p) for p in Path(".").rglob("*.toml") if ".venv" not in p.parts and ".nox" not in p.parts]
     session.run("tombi", "lint", *tomls, external=True)
     session.run("tombi", "format", *tomls, "--check", external=True)
 
@@ -163,6 +183,37 @@ def tests(session):
     session.notify("tomlsort_check")
     session.notify("isort_check")
     session.notify("pytest")
+
+
+@nox.session(python=PYTHON_VERSION)
+def github_actions_tests(session):
+    """
+    Same as tests but with more verbose pytest output for better debugging in CI.
+
+    and no cloud nextflow check as this repo relies on non-downloaded modules.
+
+    """
+
+    session.notify("ruff_check")
+    session.notify("black_check")
+    session.notify("mypy_check")
+    session.notify("tomlsort_check")
+    session.notify("isort_check")
+    session.notify("pytest_loud")
+
+
+@nox.session(python=PYTHON_VERSION)
+def precommit(session):
+    """
+    Equivalent of:
+      make precommit
+    """
+
+    session.notify("ruff_check")
+    session.notify("black_check")
+    session.notify("mypy_check")
+    session.notify("tomlsort_check")
+    session.notify("isort_check")
 
 
 @nox.session(python=PYTHON_VERSION)
@@ -202,3 +253,7 @@ def build(session):
     """
     uv(session, "sync", "--group", "dev")
     session.run("python", "-m", "build")
+
+
+#
+# Nextflow
