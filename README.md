@@ -1,5 +1,8 @@
-# PythonProjectTemplate
-Template for Python projects
+# Collection of my 2026 scripts which are homeless 
+
+## Scripts and what they do
+
+
 
 
 ### Development setup
