@@ -13,13 +13,17 @@ async def test_download_and_save_file_success(tmp_path):
     session = MagicMock(spec=aiohttp.ClientSession)
     resp = AsyncMock()
     resp.status = 200
-    resp.content.iter_chunked = AsyncMock(return_value=[content])
+
+    async def async_iter_chunked(_):
+        yield content
+
+    resp.content.iter_chunked = async_iter_chunked
     resp.__aenter__.return_value = resp
     session.get.return_value = resp
 
     with patch("pathlib.Path.open", MagicMock()) as mock_open:
         await http._download_and_save_file(session, url, tmp_path)
-        session.get.assert_called_once_with(url)
+        session.get.assert_called_once_with(url, headers={})
         mock_open.assert_called_once()
 
 

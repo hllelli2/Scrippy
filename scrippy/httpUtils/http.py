@@ -2,8 +2,6 @@ import asyncio
 from pathlib import Path
 
 import aiohttp
-
-# from aiohttp import ClientResponseError
 from rich import print
 
 CHUNK = 256 * 1024
@@ -29,7 +27,7 @@ async def _download_with_limit(session: aiohttp.ClientSession, url: str, downloa
         await _download_and_save_file(session, url, download_dir)
 
 
-async def _download_and_save_file(session: aiohttp.ClientSession, url: str, download_dir: Path) -> None:
+async def _download_and_save_file(session: aiohttp.ClientSession, url: str, download_dir: Path) -> int:
     filename = url.split("/")[-1]
     path = download_dir / filename
 
@@ -45,10 +43,11 @@ async def _download_and_save_file(session: aiohttp.ClientSession, url: str, down
     async with session.get(url, headers=headers) as resp:
         if resp.status not in (200, 206):
             print(f"[red]Failed {filename}: HTTP {resp.status}[/red]")
-            return
+            return resp.status
 
         with path.open(mode) as f:
             async for chunk in resp.content.iter_chunked(CHUNK):
                 f.write(chunk)
 
     print(f"[green]Completed:[/green] {filename}")
+    return 200
